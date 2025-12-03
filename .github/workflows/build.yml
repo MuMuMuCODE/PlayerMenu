@@ -1,22 +1,23 @@
-name: CI
+name: Build
 
 on:
   push:
     branches:
-      - master
+      - '**'
   pull_request:
     branches:
-      - master
+      - '**'
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -30,21 +31,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - name: Decode and set up Maven settings
-        run: echo "${{ secrets.MAVEN_SETTINGS_BASE64 }}" | base64 --decode > $HOME/.m2/settings.xml
+      - name: Build project with Maven
+        run: mvn --batch-mode clean package
 
-      - name: Build with Maven
-        run: mvn --batch-mode clean install
-
-      - name: Find built JAR
-        id: find-jar
+      - name: Find plugin JAR
+        id: find_jar
         run: |
-          JAR_PATH=$(find target -name '*.jar' | grep -v 'original' | head -n 1)
-          echo "JAR_PATH=$JAR_PATH" >> $GITHUB_ENV
+          JAR=$(find target -maxdepth 1 -name "*.jar" | grep -v "original" | head -n 1)
+          echo "JAR_PATH=$JAR" >> $GITHUB_ENV
 
-      - name: Upload JAR file
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PlayerMenu Artifacts
+          name: PlayerMenu
           path: ${{ env.JAR_PATH }}
           retention-days: 7
